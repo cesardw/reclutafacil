@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Panel{% endblock %}
+{% block content %}
+<h1>Panel de control</h1>
+<p>Bienvenido, <strong>{{ current_user.username }}</strong>.</p>
+<div class="stats">
+  <div class="stat"><span>Vacantes</span><strong>{{ total_vacantes }}</strong></div>
+  <div class="stat"><span>Postulaciones</span><strong>{{ total_postulaciones }}</strong></div>
+</div>
+<div class="actions"><a class="btn" href="{{ url_for('nueva_vacante') }}">Publicar vacante</a><a class="btn btn-secondary" href="{{ url_for('mis_vacantes') }}">Administrar vacantes</a></div>
+{% endblock %}

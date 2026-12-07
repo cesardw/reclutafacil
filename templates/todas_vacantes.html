@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Todas las vacantes{% endblock %}
+{% block content %}
+<h1>Todas las vacantes</h1>
+<p>Vista administrativa de las publicaciones de todos los usuarios.</p>
+<div class="job-list">{% for vacante in vacantes %}
+<article class="job-card"><h2>{{ vacante.puesto }}</h2><p>{{ vacante.empresa }} · {{ vacante.ubicacion }}</p><p>Publicador: {{ vacante.propietario.username }} · Estado: {{ vacante.estado }}</p>
+  <div class="actions">
+    <a class="btn" href="{{ url_for('mis_postulantes', vacante_id=vacante.id) }}">Ver postulantes</a>
+    <form method="post" action="{{ url_for('eliminar_vacante', vacante_id=vacante.id) }}" class="inline-form" onsubmit="return confirm('¿Eliminar esta vacante con sus postulaciones y CV? No se puede deshacer.');">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-danger" type="submit">Eliminar</button>
+    </form>
+  </div>
+</article>
+{% else %}<div class="empty">No hay vacantes.</div>{% endfor %}</div>
+{% endblock %}

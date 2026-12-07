@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Postularme{% endblock %}
+{% block content %}
+<section class="form-card">
+<h1>Postulación: {{ vacante.puesto }}</h1>
+<p class="muted">{{ vacante.empresa }} · {{ vacante.ubicacion }}</p>
+<form method="post" enctype="multipart/form-data">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Nombre completo *<input name="nombre" maxlength="150" required autocomplete="name"></label>
+  <label>Correo electrónico *<input type="email" name="email" maxlength="150" required autocomplete="email"></label>
+  <label>Teléfono *<input name="telefono" maxlength="30" required autocomplete="tel"></label>
+  <label>Currículum en PDF *<input type="file" name="cv" accept=".pdf,application/pdf" required></label>
+  <small>Archivo PDF, máximo 5 MB.</small>
+  <div class="privacy-notice">
+    <strong>Aviso de privacidad — pendiente de completar antes de publicar</strong>
+    <p>Antes de habilitar este formulario en producción, el responsable del portal debe completar este aviso con su nombre legal, datos de contacto, finalidad específica del tratamiento, plazo de conservación y procedimiento para ejercer derechos sobre los datos. No publiques el portal hasta sustituir este texto por el aviso aprobado por el responsable.</p>
+  </div>
+  <label class="consent"><input type="checkbox" name="consentimiento" value="acepto" required> He leído el aviso de privacidad y autorizo el tratamiento de mis datos para gestionar esta postulación.</label>
+  <button class="btn" type="submit">Enviar postulación</button>
+</form>
+</section>
+{% endblock %}

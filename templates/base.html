@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Portal de Empleo{% endblock %} · ReclutaFácil</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="{{ url_for('vacantes_publicas') }}"><span class="brand-mark">R</span>ReclutaFácil</a>
+  <nav>
+    <a href="{{ url_for('vacantes_publicas') }}">Vacantes</a>
+    {% if current_user.is_authenticated %}
+      <a href="{{ url_for('dashboard') }}">Panel</a>
+      <a href="{{ url_for('mis_vacantes') }}">Mis vacantes</a>
+      {% if current_user.es_admin() %}
+        <a href="{{ url_for('todas_vacantes') }}">Todas las vacantes</a>
+        <a href="{{ url_for('usuarios') }}">Usuarios</a>
+        <a href="{{ url_for('reportes') }}">Reportes</a>
+      {% endif %}
+      <form class="inline-form" method="post" action="{{ url_for('logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="nav-button" type="submit">Cerrar sesión</button>
+      </form>
+    {% else %}
+      <a class="nav-cta" href="{{ url_for('login') }}">Acceso administrativo</a>
+    {% endif %}
+  </nav>
+</header>
+
+{% with mensajes = get_flashed_messages(with_categories=true) %}
+  {% if mensajes %}
+  <div class="flash-wrap">
+    {% for categoria, mensaje in mensajes %}
+      <div class="alert alert-{{ categoria }}">{{ mensaje }}</div>
+    {% endfor %}
+  </div>
+  {% endif %}
+{% endwith %}
+
+<main class="{% block main_class %}container{% endblock %}">
+  {% block content %}{% endblock %}
+</main>
+
+<footer class="footer">
+  <div class="footer-grid">
+    <div>
+      <strong>ReclutaFácil</strong>
+      Publica vacantes, recibe postulaciones y da seguimiento a cada candidato en un solo lugar.
+    </div>
+    <div>
+      <strong>Candidatos</strong>
+      <a href="{{ url_for('vacantes_publicas') }}">Ver vacantes</a>
+    </div>
+    <div>
+      <strong>Reclutadores</strong>
+      <a href="{{ url_for('login') }}">Acceso administrativo</a>
+    </div>
+  </div>
+  <div class="footer-note">© ReclutaFácil · Portal de Empleo</div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Vacantes disponibles{% endblock %}
+{% block content %}
+<section class="hero"><h1>Encuentra tu próximo empleo</h1><p>Explora las oportunidades laborales publicadas.</p></section>
+<form class="filters" method="get">
+  <input name="q" placeholder="Puesto o palabra clave" value="{{ busqueda }}">
+  <input name="empresa" placeholder="Empresa" value="{{ empresa }}">
+  <input name="ubicacion" placeholder="Ubicación" value="{{ ubicacion }}">
+  <input name="salario" placeholder="Salario (texto)" value="{{ salario }}">
+  <select name="estado"><option value="">Todos los estados</option>{% for e in ESTADOS_VACANTE %}<option value="{{ e }}" {% if estado == e %}selected{% endif %}>{{ e }}</option>{% endfor %}</select>
+  <button class="btn" type="submit">Filtrar</button>
+  <a class="btn btn-light" href="{{ url_for('vacantes_publicas') }}">Limpiar</a>
+</form>
+<div class="job-list">
+{% for vacante in vacantes %}
+  <article class="job-card">
+    <div class="job-top"><div><h2>{{ vacante.puesto }}</h2><p class="muted">{{ vacante.empresa }} · {{ vacante.ubicacion }}</p></div><span class="status status-{{ vacante.estado|lower|replace(' ', '-') }}">{{ vacante.estado }}</span></div>
+    <p>{{ vacante.descripcion|truncate(260) }}</p>
+    {% if vacante.salario %}<p><strong>Salario:</strong> {{ vacante.salario }}</p>{% endif %}
+    <p class="muted">Publicado: {{ vacante.fecha_publicacion.strftime('%d/%m/%Y') }}</p>
+    {% if vacante.estado == 'Disponible' %}<a class="btn" href="{{ url_for('postular', vacante_id=vacante.id) }}">Postularme</a>
+    {% elif vacante.estado == 'En proceso' %}<p class="notice">La selección para esta vacante está en proceso.</p>
+    {% else %}<p class="notice">Esta plaza ya fue cerrada.</p>{% endif %}
+  </article>
+{% else %}
+  <div class="empty">No se encontraron vacantes con esos filtros.</div>
+{% endfor %}
+</div>
+{% endblock %}

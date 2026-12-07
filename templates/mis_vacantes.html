@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Mis vacantes{% endblock %}
+{% block content %}
+<div class="page-heading"><h1>{% if current_user.es_admin() %}Vacantes del portal{% else %}Mis vacantes{% endif %}</h1><a class="btn" href="{{ url_for('nueva_vacante') }}">Nueva vacante</a></div>
+<div class="job-list">
+{% for vacante in vacantes %}
+<article class="job-card">
+  <div class="job-top"><div><h2>{{ vacante.puesto }}</h2><p class="muted">{{ vacante.empresa }} · {{ vacante.ubicacion }}</p></div><span class="status">{{ vacante.estado }}</span></div>
+  <p>{{ vacante.descripcion|truncate(200) }}</p>
+  <div class="actions">
+    <a class="btn btn-secondary" href="{{ url_for('editar_vacante', vacante_id=vacante.id) }}">Editar</a>
+    <a class="btn" href="{{ url_for('mis_postulantes', vacante_id=vacante.id) }}">Ver postulantes ({{ vacante.postulaciones|length }})</a>
+    {% if current_user.es_admin() or vacante.user_id == current_user.id %}
+    <form method="post" action="{{ url_for('eliminar_vacante', vacante_id=vacante.id) }}" class="inline-form" onsubmit="return confirm('¿Eliminar esta vacante con sus postulaciones y CV? No se puede deshacer.');">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-danger" type="submit">Eliminar</button>
+    </form>
+    {% endif %}
+  </div>
+</article>
+{% else %}<div class="empty">Todavía no hay vacantes registradas.</div>{% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,5 @@
+{% extends "base.html" %}
+{% block title %}Error {{ codigo }}{% endblock %}
+{% block content %}
+<section class="form-card narrow"><h1>Error {{ codigo }}</h1><p>{{ mensaje }}</p><a class="btn" href="{{ url_for('vacantes_publicas') }}">Volver al portal</a></section>
+{% endblock %}

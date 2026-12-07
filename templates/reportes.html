@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Reportes{% endblock %}
+{% block content %}
+<h1>Reportes generales</h1>
+<div class="stats"><div class="stat"><span>Total de vacantes</span><strong>{{ total_vacantes }}</strong></div><div class="stat"><span>Total de postulaciones</span><strong>{{ total_postulaciones }}</strong></div></div>
+<div class="report-grid">
+<section class="form-card"><h2>Vacantes por estado</h2><table><tbody>{% for estado, total in vacantes_por_estado.items() %}<tr><td>{{ estado }}</td><td><strong>{{ total }}</strong></td></tr>{% endfor %}</tbody></table></section>
+<section class="form-card"><h2>Postulaciones por estado</h2><table><tbody>{% for estado, total in postulaciones_por_estado.items() %}<tr><td>{{ estado }}</td><td><strong>{{ total }}</strong></td></tr>{% endfor %}</tbody></table></section>
+</div>
+{% endblock %}

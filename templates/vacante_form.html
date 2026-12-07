@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}{{ titulo }}{% endblock %}
+{% block content %}
+<section class="form-card">
+<h1>{{ titulo }}</h1>
+<form method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Puesto *<input name="puesto" maxlength="150" required value="{{ vacante.puesto if vacante else '' }}"></label>
+  <label>Empresa *<input name="empresa" maxlength="150" required value="{{ vacante.empresa if vacante else '' }}"></label>
+  <label>Ubicación *<input name="ubicacion" maxlength="150" required value="{{ vacante.ubicacion if vacante else '' }}"></label>
+  <label>Salario / rango salarial<input name="salario" maxlength="100" value="{{ vacante.salario if vacante else '' }}" placeholder="Ej. Q4,000 - Q5,000"></label>
+  <label>Descripción *<textarea name="descripcion" rows="7" required>{{ vacante.descripcion if vacante else '' }}</textarea></label>
+  <label>Estado<select name="estado" required>{% for e in ESTADOS_VACANTE %}<option value="{{ e }}" {% if vacante and vacante.estado == e %}selected{% elif not vacante and e == 'Disponible' %}selected{% endif %}>{{ e }}</option>{% endfor %}</select></label>
+  <button class="btn" type="submit">Guardar</button>
+</form>
+</section>
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Usuarios{% endblock %}
+{% block content %}
+<h1>Administrar usuarios</h1>
+<section class="form-card">
+<h2>Crear usuario</h2>
+<form method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Nombre de usuario<input name="username" maxlength="80" required></label>
+  <label>Correo<input type="email" name="email" maxlength="150" required></label>
+  <label>Contraseña (mínimo 8 caracteres)<input type="password" name="password" minlength="8" required></label>
+  <label>Rol<select name="rol"><option value="user">Publicador</option><option value="admin">Administrador</option></select></label>
+  <button class="btn" type="submit">Crear usuario</button>
+</form>
+</section>
+<h2>Usuarios registrados</h2>
+<div class="table-wrap"><table><thead><tr><th>Usuario</th><th>Correo</th><th>Rol</th><th>Acciones</th></tr></thead><tbody>
+{% for u in usuarios %}<tr><td>{{ u.username }}</td><td>{{ u.email }}</td><td>{{ 'Administrador' if u.es_admin() else 'Publicador' }}</td>
+<td>{% if u.id != current_user.id %}
+<form method="post" action="{{ url_for('eliminar_usuario', usuario_id=u.id) }}" class="inline-form" onsubmit="return confirm('¿Eliminar a {{ u.username|e }}? Se borrarán también sus vacantes, postulaciones y CV. No se puede deshacer.');">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button class="btn btn-danger" type="submit">Eliminar</button>
+</form>{% else %}<span class="muted">Tú</span>{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

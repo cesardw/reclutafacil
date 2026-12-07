@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Postulantes{% endblock %}
+{% block content %}
+{% macro tarjeta(r) %}
+{% set p = r.p %}
+<article class="job-card">
+  <div class="job-top"><h2>{{ p.nombre }}</h2><span class="status">{{ p.estado }}</span></div>
+  <p><strong>Correo:</strong> {{ p.email }} · <strong>Teléfono:</strong> {{ p.telefono }}</p>
+  <p><strong>Fecha:</strong> {{ p.fecha_postulacion.strftime('%d/%m/%Y %H:%M') }}</p>
+  {% if r.detalle %}<ul class="detalle">{% for d in r.detalle %}<li>{{ d }}</li>{% endfor %}</ul>{% endif %}
+  <div class="actions">
+    <a class="btn btn-secondary" href="{{ url_for('descargar_cv', postulacion_id=p.id) }}">Descargar CV</a>
+    <form method="post" action="{{ url_for('cambiar_estado_postulacion', postulacion_id=p.id) }}" class="inline-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <select name="estado" aria-label="Estado de postulación">{% for e in ESTADOS_POSTULACION %}<option value="{{ e }}" {% if p.estado == e %}selected{% endif %}>{{ e }}</option>{% endfor %}</select>
+      <button class="btn" type="submit">Actualizar</button>
+    </form>
+  </div>
+</article>
+{% endmacro %}
+
+<h1>Postulantes: {{ vacante.puesto }}</h1>
+<p class="muted">{{ vacante.empresa }} · {{ total }} candidato(s)</p>
+
+<form class="form-card cv-panel" method="get">
+  <h2>Filtrar CV</h2>
+  <p class="muted">Reduce la lista según lo que dicen los CV. Ejemplo: para secretaria, ciudad «Guatemala»; para programador, lenguajes «Python, Django».</p>
+  <div class="cv-grid">
+    <label>Ciudad<input name="ciudad" maxlength="100" value="{{ ciudad }}" placeholder="Guatemala"></label>
+    <label>Habilidades o lenguajes (separados por coma)<input name="habilidades" maxlength="300" value="{{ habilidades }}" placeholder="Python, Django, SQL"></label>
+    <label>Coincidencia
+      <select name="modo">
+        <option value="todas" {% if modo == 'todas' %}selected{% endif %}>Debe tener todas</option>
+        <option value="alguna" {% if modo == 'alguna' %}selected{% endif %}>Basta con alguna</option>
+      </select>
+    </label>
+  </div>
+  <label class="consent"><input type="checkbox" name="ia" value="1" {% if usar_ia %}checked{% endif %}> Usar IA para evaluar los CV (el texto de cada CV se envía al servicio de IA)</label>
+  <label>Criterios adicionales para la IA (opcional)<textarea name="extra" rows="2" maxlength="500" placeholder="Ej. al menos 2 años de experiencia como secretaria">{{ extra }}</textarea></label>
+  <div class="actions">
+    <button class="btn" type="submit">Filtrar</button>
+    <a class="btn btn-light" href="{{ url_for('mis_postulantes', vacante_id=vacante.id) }}">Limpiar</a>
+  </div>
+  <small>Los CV escaneados como imagen no se pueden leer: aparecen aparte para revisarlos a mano. El filtro es una ayuda; la decisión final es tuya.</small>
+</form>
+
+{% set coinciden = resultados|selectattr('coincide', 'equalto', True)|list %}
+{% set otros = resultados|rejectattr('coincide', 'equalto', True)|list %}
+{% if filtrando %}<p><strong>{{ coinciden|length }} de {{ total }}</strong> CV coinciden con el filtro{% if usar_ia %} (evaluado con IA){% endif %}.</p>{% endif %}
+
+<div class="job-list">
+{% for r in coinciden %}{{ tarjeta(r) }}
+{% else %}<div class="empty">{% if filtrando %}Ningún CV coincide con el filtro.{% else %}Esta vacante todavía no tiene postulaciones.{% endif %}</div>{% endfor %}
+</div>
+
+{% if otros %}
+<details class="otros">
+  <summary>Ver los {{ otros|length }} CV que no coinciden o no se pudieron leer</summary>
+  <div class="job-list">{% for r in otros %}{{ tarjeta(r) }}{% endfor %}</div>
+</details>
+{% endif %}
+{% endblock %}
