@@ -3,7 +3,7 @@ services:
     build: .
     image: reclutafacil:local
     environment:
-      SECRET_KEY: ${SECRET_KEY:?Define SECRET_KEY en el archivo .env}
+      SECRET_KEY: ${SECRET_KEY}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
     ports:
       - "${APP_PORT:-5000}:5000"
@@ -24,7 +24,7 @@ services:
   grafana:
     image: grafana/grafana:11.3.0
     environment:
-      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?Define GRAFANA_PASSWORD en el archivo .env}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD}
       GF_USERS_ALLOW_SIGN_UP: "false"
     volumes:
       - grafana_data:/var/lib/grafana
