@@ -1,0 +1,6 @@
+name: portal-empleo-infra
+runtime:
+  name: python
+  options:
+    virtualenv: venv
+description: Infraestructura AWS EC2 y ECR para portal-empleo
