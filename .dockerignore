@@ -1,0 +1,30 @@
+# Control de versiones y CI
+.git
+.github
+
+# Entornos virtuales y cachés de Python
+venv/
+.venv/
+**/venv/
+**/.venv/
+__pycache__/
+**/__pycache__/
+*.pyc
+
+# Infraestructura (no se necesita dentro de la imagen)
+.terraform/
+**/.terraform/
+*.tfstate*
+.pulumi/
+pulumi/
+terraform/
+k8s/
+monitoring/
+
+# Datos privados: base de datos y CV de postulantes
+instance/
+
+# Secretos y archivos locales
+.env
+*.env
+.DS_Store
