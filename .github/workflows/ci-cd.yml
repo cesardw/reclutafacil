@@ -138,7 +138,7 @@ jobs:
         with:
           role-to-assume: arn:aws:iam::615299762808:role/github-actions-ecr-reclutafacil
           aws-region: ${{ env.AWS_REGION }}
-          role-session-name: GitHubActionsReclutafacil
+          role-session-name: GitHubActionsDeployEC2
 
       - name: Login en Amazon ECR
         id: login-ecr
