@@ -9,12 +9,6 @@ on:
     branches:
       - main
   workflow_dispatch:
-    inputs:
-      stack:
-        description: "Stack de Pulumi a ejecutar (ej. aws-dev o aws-prod)"
-        required: false
-        default: "aws-dev"
-        type: string
 
 # Permisos mínimos por defecto; cada job pide solo lo que necesita
 permissions:
@@ -92,8 +86,8 @@ jobs:
 
   # ===========================================================
   # JOB 2: Infraestructura con Pulumi
-  # - En Pull Request: solo preview (muestra qué cambiaría)
-  # - En push / manual: up (aplica los cambios)
+  # - Siempre: preview (muestra qué cambiaría)
+  # - Solo en push a main: up (aplica los cambios en prod)
   # ===========================================================
   infra:
     name: Infraestructura - Pulumi
@@ -121,65 +115,36 @@ jobs:
             pip install -r "${{ env.PULUMI_DIR }}/requirements.txt"
           fi
 
-      - name: Depurar claims del token OIDC
-        run: |
-          TOKEN=$(curl -s -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
-            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=sts.amazonaws.com" | jq -r .value)
-          python3 - "$TOKEN" <<'EOF'
-          import sys, json, base64
-          payload = sys.argv[1].split(".")[1]
-          payload += "=" * (-len(payload) % 4)
-          claims = json.loads(base64.urlsafe_b64decode(payload))
-          print("sub:", claims["sub"])
-          print("aud:", claims["aud"])
-          print("repository:", claims["repository"])
-          EOF
-
       - name: Autenticarse en AWS mediante OIDC
         uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ env.AWS_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
           role-session-name: GitHubActionsInfra
-          retry-max-attempts: 1
 
       - name: Verificar identidad AWS
         run: aws sts get-caller-identity
 
-      # Decide qué stack usar según cómo se disparó el workflow
-      - name: Determinar stack de Pulumi
-        id: set-stack
-        env:
-          INPUT_STACK: ${{ github.event.inputs.stack }}
-        run: |
-          if [ "${{ github.event_name }}" == "workflow_dispatch" ] && [ -n "$INPUT_STACK" ]; then
-            echo "STACK_NAME=$INPUT_STACK" >> "$GITHUB_OUTPUT"
-          elif [ "${{ github.event_name }}" == "pull_request" ]; then
-            echo "STACK_NAME=aws-dev" >> "$GITHUB_OUTPUT"
-          elif [ "${{ github.ref_name }}" == "main" ]; then
-            echo "STACK_NAME=aws-prod" >> "$GITHUB_OUTPUT"
-          else
-            echo "STACK_NAME=aws-dev" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Pulumi Preview (solo en Pull Request)
-        if: github.event_name == 'pull_request'
+      # Solo existe el stack "prod". Por seguridad:
+      # - PR, push a devops y ejecución manual: solo preview (no cambia nada)
+      # - Push a main: preview y luego up sobre prod
+      - name: Pulumi Preview
         uses: pulumi/actions@v5
         with:
           command: preview
-          stack-name: ${{ steps.set-stack.outputs.STACK_NAME }}
+          stack-name: developercesar6-gmail-com-org/portal-empleo-infra/prod
           work-dir: ${{ env.PULUMI_DIR }}
-          comment-on-pr: true
+          comment-on-pr: ${{ github.event_name == 'pull_request' }}
         env:
           PULUMI_ACCESS_TOKEN: ${{ secrets.PULUMI_ACCESS_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Pulumi Up (push y ejecución manual)
-        if: github.event_name != 'pull_request'
+      - name: Pulumi Up (solo push a main)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: pulumi/actions@v5
         with:
           command: up
-          stack-name: ${{ steps.set-stack.outputs.STACK_NAME }}
+          stack-name: developercesar6-gmail-com-org/portal-empleo-infra/prod
           work-dir: ${{ env.PULUMI_DIR }}
         env:
           PULUMI_ACCESS_TOKEN: ${{ secrets.PULUMI_ACCESS_TOKEN }}
