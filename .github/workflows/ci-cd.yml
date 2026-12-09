@@ -1,4 +1,4 @@
-name: CI/CD reclutafacil 
+name: CI/CD reclutafacil
 
 on:
   push:
@@ -16,66 +16,123 @@ on:
         default: "aws-dev"
         type: string
 
+# Permisos mínimos por defecto; cada job pide solo lo que necesita
+permissions:
+  contents: read
+
+# Evita que dos ejecuciones sobre la misma rama corran a la vez
+# (importante con Pulumi, que bloquea el stack mientras trabaja)
+concurrency:
+  group: reclutafacil-${{ github.ref }}
+  cancel-in-progress: false
+
 env:
   AWS_REGION: us-east-1
   ECR_REPOSITORY: reclutafacil
   PULUMI_DIR: pulumi
   APP_DIR: /opt/portal-empleo
+  AWS_ROLE_ARN: arn:aws:iam::615299762808:role/github-actions-ecr-reclutafacil
 
 jobs:
-  infra-and-ci:
-    name: Validar, Escanear, Pulumi y Build
+  # ===========================================================
+  # JOB 1: CI - Validar código, escanear seguridad y construir
+  # No necesita AWS, así que no pide id-token
+  # ===========================================================
+  ci:
+    name: CI - Validar, Escanear y Build
     runs-on: ubuntu-latest
     permissions:
-      id-token: write        # Requerido para autenticación AWS vía OIDC
-      contents: read         # Lectura del repositorio
-      pull-requests: write   # Necesario para comment-on-pr en Pulumi preview
+      contents: read
 
     steps:
-      # 1. Descargar repositorio
       - name: Checkout del repositorio
         uses: actions/checkout@v4
 
-      # 2. Configurar Python
       - name: Configurar entorno de Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.10"
+          cache: pip
 
-      # 3. Instalar dependencias (Pulumi si existe requirements.txt ahí, y app si existe en raíz)
       - name: Instalar dependencias
         run: |
           python -m pip install --upgrade pip
-          if [ -f "${{ env.PULUMI_DIR }}/requirements.txt" ]; then
-            pip install -r "${{ env.PULUMI_DIR }}/requirements.txt"
-          fi
           if [ -f "requirements.txt" ]; then
             pip install -r requirements.txt
           fi
+          if [ -f "${{ env.PULUMI_DIR }}/requirements.txt" ]; then
+            pip install -r "${{ env.PULUMI_DIR }}/requirements.txt"
+          fi
 
-      # 4. Autenticarse en AWS mediante OIDC
-      - name: Configurar credenciales de AWS
-        uses: aws-actions/configure-aws-credentials@v4
-        with:
-          role-to-assume: arn:aws:iam::615299762808:role/github-actions-ecr-reclutafacil
-          aws-region: ${{ env.AWS_REGION }}
-          role-session-name: GitHubActionsReclutafacil
+      # Si más adelante agregas pruebas (carpeta tests/), se ejecutan solas
+      - name: Ejecutar pruebas (si existen)
+        run: |
+          if [ -d "tests" ]; then
+            pip install pytest
+            pytest -q
+          else
+            echo "No hay carpeta tests/, se omite este paso"
+          fi
 
-      # 5. Validar identidad AWS
-      - name: Verificar identidad AWS
-        run: aws sts get-caller-identity
-
-      # 6. Escaneo de seguridad con Trivy (filesystem: vulnerabilidades y configuraciones)
-      - name: Ejecutar escaneo de vulnerabilidades con Trivy
-        uses: aquasecurity/trivy-action@master
+      # Escaneo de vulnerabilidades y malas configuraciones
+      - name: Escaneo de seguridad con Trivy
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: "fs"
           scanners: "vuln,config"
           severity: "HIGH,CRITICAL"
           exit-code: "1"
 
-      # 7. Determinar stack de Pulumi dinámicamente
-      - name: Determinar Stack de Pulumi
+      - name: Validar docker-compose.yml
+        run: |
+          SECRET_KEY=ci-dummy-secret GRAFANA_PASSWORD=ci-dummy-pass docker compose config -q
+
+      - name: Construir imagen Docker (sin publicar)
+        run: docker build -t reclutafacil:${{ github.sha }} .
+
+  # ===========================================================
+  # JOB 2: Infraestructura con Pulumi
+  # - En Pull Request: solo preview (muestra qué cambiaría)
+  # - En push / manual: up (aplica los cambios)
+  # ===========================================================
+  infra:
+    name: Infraestructura - Pulumi
+    needs: ci
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write        # Necesario para OIDC con AWS
+      contents: read
+      pull-requests: write   # Para que Pulumi comente el preview en el PR
+
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar entorno de Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+          cache: pip
+
+      - name: Instalar dependencias de Pulumi
+        run: |
+          python -m pip install --upgrade pip
+          if [ -f "${{ env.PULUMI_DIR }}/requirements.txt" ]; then
+            pip install -r "${{ env.PULUMI_DIR }}/requirements.txt"
+          fi
+
+      - name: Autenticarse en AWS mediante OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ env.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: GitHubActionsInfra
+
+      - name: Verificar identidad AWS
+        run: aws sts get-caller-identity
+
+      # Decide qué stack usar según cómo se disparó el workflow
+      - name: Determinar stack de Pulumi
         id: set-stack
         env:
           INPUT_STACK: ${{ github.event.inputs.stack }}
@@ -90,8 +147,8 @@ jobs:
             echo "STACK_NAME=aws-dev" >> "$GITHUB_OUTPUT"
           fi
 
-      # 8. Previsualización de cambios con Pulumi (Preview)
-      - name: Ejecutar Preview con Pulumi
+      - name: Pulumi Preview (solo en Pull Request)
+        if: github.event_name == 'pull_request'
         uses: pulumi/actions@v5
         with:
           command: preview
@@ -102,10 +159,8 @@ jobs:
           PULUMI_ACCESS_TOKEN: ${{ secrets.PULUMI_ACCESS_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      # 9. Despliegue formal en AWS con Pulumi (Up) - Solo fuera de Pull Requests
-      - name: Ejecutar Despliegue con Pulumi
+      - name: Pulumi Up (push y ejecución manual)
         if: github.event_name != 'pull_request'
-        id: pulumi-up
         uses: pulumi/actions@v5
         with:
           command: up
@@ -114,15 +169,13 @@ jobs:
         env:
           PULUMI_ACCESS_TOKEN: ${{ secrets.PULUMI_ACCESS_TOKEN }}
 
-      # 10. Validar sintaxis de docker-compose.yml y construir imagen
-      - name: Validar compose y construir imagen Docker
-        run: |
-          SECRET_KEY=ci-dummy-secret GRAFANA_PASSWORD=ci-dummy-pass docker compose config -q
-          docker build -t reclutafacil:${{ github.sha }} .
-
+  # ===========================================================
+  # JOB 3: CD - Publicar imagen en ECR y desplegar en EC2
+  # Solo corre en push a main, después de CI e infraestructura
+  # ===========================================================
   deploy-app:
-    name: CD - Subir Imagen a ECR y Desplegar en EC2
-    needs: infra-and-ci
+    name: CD - Subir imagen a ECR y desplegar en EC2
+    needs: [ci, infra]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
@@ -136,7 +189,7 @@ jobs:
       - name: Autenticarse en AWS mediante OIDC
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: arn:aws:iam::615299762808:role/github-actions-ecr-reclutafacil
+          role-to-assume: ${{ env.AWS_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
           role-session-name: GitHubActionsDeployEC2
 
@@ -144,7 +197,7 @@ jobs:
         id: login-ecr
         uses: aws-actions/amazon-ecr-login@v2
 
-      - name: Publicar imagen en ECR
+      - name: Construir y publicar imagen en ECR
         env:
           ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
           IMAGE_TAG: ${{ github.sha }}
@@ -163,16 +216,19 @@ jobs:
           key: ${{ secrets.EC2_SSH_KEY }}
           source: "docker-compose.yml,monitoring"
           target: "${{ env.APP_DIR }}"
-          strip_components: 0
 
+      # IMPORTANTE: las variables que el script remoto necesita
+      # deben listarse en "envs"; con "env" solo no llegan a la EC2
       - name: Actualizar contenedores en EC2
         uses: appleboy/ssh-action@v1.0.3
         env:
           ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          IMAGE_TAG: ${{ github.sha }}
         with:
           host: ${{ secrets.EC2_HOST }}
           username: ${{ secrets.EC2_USER }}
           key: ${{ secrets.EC2_SSH_KEY }}
+          envs: ECR_REGISTRY,IMAGE_TAG
           script: |
             set -e
             cd ${{ env.APP_DIR }}
@@ -180,7 +236,8 @@ jobs:
             aws ecr get-login-password --region ${{ env.AWS_REGION }} | \
               docker login --username AWS --password-stdin $ECR_REGISTRY
 
-            export APP_IMAGE="$ECR_REGISTRY/${{ env.ECR_REPOSITORY }}:latest"
+            export APP_IMAGE="$ECR_REGISTRY/${{ env.ECR_REPOSITORY }}:$IMAGE_TAG"
             docker compose pull app prometheus grafana
             docker compose up -d --remove-orphans
             docker compose ps
+            docker image prune -f
