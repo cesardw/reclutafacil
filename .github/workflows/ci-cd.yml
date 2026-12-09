@@ -59,7 +59,7 @@ jobs:
         with:
           role-to-assume: arn:aws:iam::615299762808:role/github-actions-ecr-reclutafacil
           aws-region: ${{ env.AWS_REGION }}
-          role-session-name: GitHubActionsreclutafacil
+          role-session-name: GitHubActionsReclutafacil
 
       # 5. Validar identidad AWS
       - name: Verificar identidad AWS
@@ -136,9 +136,9 @@ jobs:
       - name: Autenticarse en AWS mediante OIDC
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: arn:aws:iam::615299762808:role/GitHubActionsPulumiRole
+          role-to-assume: arn:aws:iam::615299762808:role/github-actions-ecr-reclutafacil
           aws-region: ${{ env.AWS_REGION }}
-          role-session-name: GitHubActionsDeployEC2
+          role-session-name: GitHubActionsReclutafacil
 
       - name: Login en Amazon ECR
         id: login-ecr
