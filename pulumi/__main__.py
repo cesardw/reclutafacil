@@ -18,7 +18,7 @@ ubuntu_ami = aws.ec2.get_ami(
     ],
 )
 
-# 2. VPC por defecto y sus subredes
+# 2. VPC por defecto y sus subredes pto. 22
 default_vpc = aws.ec2.get_vpc(default=True)
 
 # 3. Security Group: solo puertos necesarios (Prometheus 9090 y Grafana 3000 quedan privados)
