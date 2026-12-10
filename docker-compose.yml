@@ -1,7 +1,7 @@
 services:
   app:
     build: .
-    image: reclutafacil:local
+    image: ${APP_IMAGE}
     environment:
       SECRET_KEY: ${SECRET_KEY}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
