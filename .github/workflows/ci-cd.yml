@@ -58,7 +58,7 @@ jobs:
             pip install -r "${{ env.PULUMI_DIR }}/requirements.txt"
           fi
 
-      # Si más adelante agregas pruebas (carpeta tests/), se ejecutan solas
+      # Si más adelante agregas pruebas (carpeta tests/), se ejecutan sola
       - name: Ejecutar pruebas (si existen)
         run: |
           if [ -d "tests" ]; then
