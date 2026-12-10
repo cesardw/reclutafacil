@@ -199,7 +199,6 @@ jobs:
           source: "docker-compose.yml,monitoring"
           target: "${{ env.APP_DIR }}"
 
-      # IMPORTANTE: las variables que el script remoto necesita
       # deben listarse en "envs"; con "env" solo no llegan a la EC2
       - name: Actualizar contenedores en EC2
         uses: appleboy/ssh-action@v1.0.3
