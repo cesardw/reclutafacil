@@ -1,6 +1,5 @@
 services:
   app:
-    build: .
     image: ${APP_IMAGE}
     environment:
       SECRET_KEY: ${SECRET_KEY}
