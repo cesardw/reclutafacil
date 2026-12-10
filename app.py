@@ -154,6 +154,10 @@ def variables_globales():
 def inicio():
     return redirect(url_for("vacantes_publicas"))
 
+@app.route("/salud")
+def salud():
+    return{"status": "ok"}, 200
+
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
