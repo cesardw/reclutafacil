@@ -1,0 +1,40 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: reclutafacil
+  namespace: reclutafacil
+spec:
+  replicas: 1                # solo 1 por ahora porque usas SQLite
+  strategy:
+    type: Recreate           # apaga la vieja antes de iniciar la nueva (el disco es de uso único)
+  selector:
+    matchLabels:
+      app: reclutafacil
+  template:
+    metadata:
+      labels:
+        app: reclutafacil
+    spec:
+      containers:
+        - name: app
+          image: reclutafacil:local
+          imagePullPolicy: IfNotPresent   # usa la imagen cargada con kind, no la busca en internet
+          ports:
+            - containerPort: 5000
+          envFrom:
+            - secretRef:
+                name: reclutafacil-secret
+          volumeMounts:
+            - name: data
+              mountPath: /app/instance
+          readinessProbe:                  # Kubernetes solo envía tráfico cuando el puerto responde
+            tcpSocket:
+              port: 5000
+            initialDelaySeconds: 5
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits: { memory: 512Mi }
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: reclutafacil-data

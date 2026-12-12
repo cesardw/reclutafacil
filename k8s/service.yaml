@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: reclutafacil
+  namespace: reclutafacil
+  labels:
+    app: reclutafacil
+spec:
+  selector:
+    app: reclutafacil
+  ports:
+    - name: http
+      port: 80
+      targetPort: 5000
